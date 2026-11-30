@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardest Working Fish Streamer</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --wash: rgba(11,11,11,0.04);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.sub { color: var(--ink-2); margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 28px 0 16px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0;
+  padding: 6px 12px; cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button:hover { background: var(--wash); }
+.seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: var(--wash); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.hero { display: flex; gap: 20px; align-items: center; margin-bottom: 16px; }
+.hero img { width: 72px; height: 72px; border-radius: 50%; flex: none; }
+.hero .label { color: var(--ink-2); font-size: 14px; }
+.hero .name { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.hero .stat { color: var(--ink-2); }
+
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.board ol { list-style: none; margin: 14px 0 0; padding: 0; }
+.board li { display: grid; grid-template-columns: 20px 28px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; }
+.board .rank { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.board img, .avatar-empty { width: 28px; height: 28px; border-radius: 50%; }
+.avatar-empty { background: var(--grid); }
+.board .who { min-width: 0; }
+.board .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.board .bar { height: 6px; border-radius: 0 3px 3px 0; margin-top: 4px; min-width: 2px; }
+.board .val { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; text-align: right; }
+.board .detail { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+.trend { margin-top: 16px; }
+.trend-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 14px 0 6px; }
+.legend button {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; color: var(--ink-2);
+  background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer;
+}
+.legend button:hover { background: var(--wash); }
+.legend button[aria-pressed="false"] { opacity: 0.4; }
+.legend .key { width: 14px; height: 2px; border-radius: 1px; }
+.chart-wrap { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  min-width: 190px; display: none; z-index: 2;
+}
+.tip .d { color: var(--ink-2); margin-bottom: 4px; }
+.tip .row { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; }
+.tip .row b { font-variant-numeric: tabular-nums; text-align: right; }
+.tip .row span:nth-child(2) { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.tip .key { width: 14px; height: 2px; border-radius: 1px; }
+
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.table-scroll { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 600; }
+
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+footer p { margin: 4px 0; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hardest Working Fish Streamer</h1>
+  <p class="sub">Who's actually putting in the hours? YouTube livestreams from fishkeeping channels, ranked.</p>
+
+  <div class="filters" role="group" aria-label="Time window">
+    <div class="seg" id="window"></div>
+    <span class="muted" id="range"></span>
+  </div>
+
+  <section class="card hero" id="hero" aria-live="polite"></section>
+
+  <section class="boards" id="boards"></section>
+
+  <section class="card trend">
+    <div class="trend-head">
+      <div>
+        <h2 id="trend-title"></h2>
+        <p class="muted" id="trend-sub"></p>
+      </div>
+      <div class="filters" style="margin:0">
+        <div class="seg" id="metric" role="group" aria-label="Trend metric"></div>
+        <div class="seg" id="roll" role="group" aria-label="Rolling window"></div>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg id="chart" role="img" aria-label="Trend chart"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <details>
+      <summary>Show as a table</summary>
+      <div class="table-scroll" id="table"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p id="updated"></p>
+    <p>Counts public YouTube livestreams that have ended, using their actual start and end times. Deleted, private and members-only streams aren't visible. A collab stream counts only for the channel it was streamed on. Days are in your local time zone.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const DATA = window.STREAM_DATA;
+  const DAY = 86400000;
+  const NOW = new Date(DATA.generated).getTime();
+  const WINDOWS = [7, 30, 90, 180].filter(d => d <= DATA.days);
+  const METRICS = {
+    hours:   { label: "Hours live", title: "Hours live", get: s => s.seconds / 3600, fmt: v => v.toFixed(1) + "h" },
+    streams: { label: "Streams",    title: "Streams",    get: () => 1,              fmt: v => String(Math.round(v)) },
+  };
+
+  // Color follows the channel (its order in channels.yaml), never its rank.
+  const channels = DATA.channels.map((c, i) => ({
+    ...c, color: `var(--s${(i % 8) + 1})`,
+    streams: c.streams.map(s => ({ ...s, t: new Date(s.start).getTime() })),
+  }));
+
+  const state = { days: WINDOWS.includes(30) ? 30 : WINDOWS[0], metric: "hours", roll: 7, hidden: new Set() };
+
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "style") Object.assign(n.style, v);
+      else if (k in n) n[k] = v; else n.setAttribute(k, v);
+    }
+    for (const k of kids) n.append(k);
+    return n;
+  };
+  const avatar = c => c.logo ? el("img", { src: c.logo, alt: "", loading: "lazy" }) : el("span", { className: "avatar-empty" });
+  const hm = sec => { const m = Math.round(sec / 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
+  const dateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+  const dateFmtY = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+  function segmented(container, options, current, onPick) {
+    container.replaceChildren(...options.map(([value, label]) => el("button", {
+      type: "button", textContent: label, "aria-pressed": String(value === current),
+      onclick: () => onPick(value),
+    })));
+  }
+
+  // ---------- Leaderboards ----------
+  function stats(c, days) {
+    const from = NOW - days * DAY;
+    const ss = c.streams.filter(s => s.t >= from);
+    const longest = ss.reduce((a, s) => (!a || s.seconds > a.seconds ? s : a), null);
+    return { count: ss.length, total: ss.reduce((a, s) => a + s.seconds, 0), longest };
+  }
+
+  function renderBoards() {
+    const rows = channels.map(c => ({ c, ...stats(c, state.days) }));
+    const boards = [
+      { title: "Total time live", key: r => r.total, val: r => hm(r.total),
+        detail: r => r.count ? `avg ${hm(r.total / r.count)} per stream` : "no streams" },
+      { title: "Most streams", key: r => r.count, val: r => String(r.count),
+        detail: r => r.count ? `${(r.count / (state.days / 7)).toFixed(1)} per week` : "" },
+      { title: "Longest single stream", key: r => r.longest ? r.longest.seconds : 0,
+        val: r => r.longest ? hm(r.longest.seconds) : "–",
+        detail: r => r.longest ? dateFmt.format(r.longest.t) : "", link: r => r.longest && r.longest.video_id },
+    ];
+
+    // Hero: the leader on total time.
+    const lead = [...rows].sort((a, b) => b.total - a.total);
+    const hero = document.getElementById("hero");
+    if (lead[0] && lead[0].total > 0) {
+      const gap = lead[1] ? lead[0].total - lead[1].total : 0;
+      hero.replaceChildren(avatar(lead[0].c), el("div", {},
+        el("div", { className: "label", textContent: `Hardest working, last ${state.days} days` }),
+        el("div", { className: "name", textContent: lead[0].c.title }),
+        el("div", { className: "stat", textContent:
+          `${hm(lead[0].total)} live across ${lead[0].count} streams` +
+          (lead[1] ? `, ${hm(gap)} ahead of ${lead[1].c.title}` : "") })));
+    } else {
+      hero.replaceChildren(el("div", { className: "name", textContent: "Nobody streamed. Everyone's resting." }));
+    }
+
+    document.getElementById("boards").replaceChildren(...boards.map(b => {
+      const sorted = [...rows].sort((x, y) => b.key(y) - b.key(x) || x.c.title.localeCompare(y.c.title));
+      const max = Math.max(1, b.key(sorted[0]));
+      return el("div", { className: "card board" },
+        el("h2", { textContent: b.title }),
+        el("ol", {}, ...sorted.map((r, i) => {
+          const nm = el("div", { className: "nm", textContent: r.c.title, title: r.c.title });
+          const valText = b.val(r);
+          const id = b.link && b.link(r);
+          const val = id ? el("a", { href: `https://www.youtube.com/watch?v=${id}`, target: "_blank", rel: "noopener", textContent: valText, title: r.longest.title }) : valText;
+          return el("li", {},
+            el("span", { className: "rank", textContent: String(i + 1) }),
+            avatar(r.c),
+            el("div", { className: "who" }, nm,
+              b.key(r) > 0 ? el("div", { className: "bar", style: { width: `${(b.key(r) / max) * 100}%`, background: r.c.color } }) : ""),
+            el("div", { className: "val" }, val, el("span", { className: "detail", textContent: b.detail(r) })));
+        })));
+    }));
+
+    document.getElementById("range").textContent =
+      `${dateFmt.format(NOW - state.days * DAY)} – ${dateFmt.format(NOW)}`;
+  }
+
+  // ---------- Trend ----------
+  const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const firstDay = startOfDay(NOW - DATA.days * DAY);
+  const lastDay = startOfDay(NOW);
+  const dayList = [];
+  for (let t = firstDay; t <= lastDay; t = startOfDay(t + DAY * 1.5)) dayList.push(t);
+
+  function series(metric) {
+    const get = METRICS[metric].get;
+    return channels.map(c => {
+      const daily = new Map(dayList.map(d => [d, 0]));
+      for (const s of c.streams) { const d = startOfDay(s.t); if (daily.has(d)) daily.set(d, daily.get(d) + get(s)); }
+      const vals = dayList.map(d => daily.get(d));
+      // Rolling N-day sum; the first N-1 days lack a full window, so skip them.
+      const n = state.roll, pts = [];
+      for (let i = n - 1; i < vals.length; i++) {
+        let sum = 0; for (let j = i - n + 1; j <= i; j++) sum += vals[j];
+        pts.push({ t: dayList[i], v: sum });
+      }
+      return { c, pts };
+    });
+  }
+
+  const svg = document.getElementById("chart");
+  const tip = document.getElementById("tip");
+  const NS = "http://www.w3.org/2000/svg";
+  const sv = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+
+  function renderTrend() {
+    const m = METRICS[state.metric];
+    document.getElementById("trend-title").textContent = `${m.title} per ${state.roll === 7 ? "week" : "4 weeks"}`;
+    document.getElementById("trend-sub").textContent =
+      `Rolling ${state.roll}-day total over the last ${DATA.days} days. Hover for values, click a name to hide it.`;
+    const all = series(state.metric);
+    const shown = all.filter(s => !state.hidden.has(s.c.id));
+
+    const W = Math.max(320, document.getElementById("chart-wrap").clientWidth);
+    const H = W < 560 ? 260 : 340;
+    const pad = { l: 40, r: 12, t: 10, b: 26 };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+
+    const pts0 = all[0] ? all[0].pts : [];
+    if (!pts0.length) return;
+    const t0 = pts0[0].t, t1 = pts0[pts0.length - 1].t;
+    const ymax = niceMax(Math.max(0, ...shown.flatMap(s => s.pts.map(p => p.v))));
+    const x = t => pad.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - pad.l - pad.r);
+    const y = v => pad.t + (1 - v / ymax) * (H - pad.t - pad.b);
+
+    // Grid + y ticks
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const v = (ymax / ticks) * i;
+      svg.append(sv("line", { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), stroke: i ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
+      const tx = sv("text", { x: pad.l - 8, y: y(v) + 4, "text-anchor": "end" });
+      tx.textContent = state.metric === "hours" ? `${+v.toFixed(1)}h` : `${+v.toFixed(1)}`;
+      svg.append(tx);
+    }
+    // X ticks: first of each month
+    for (const t of pts0.map(p => p.t)) {
+      const d = new Date(t);
+      if (d.getDate() !== 1) continue;
+      const tx = sv("text", { x: x(t), y: H - 6, "text-anchor": "middle" });
+      tx.textContent = d.toLocaleDateString(undefined, { month: "short" });
+      svg.append(tx);
+      svg.append(sv("line", { x1: x(t), x2: x(t), y1: H - pad.b, y2: H - pad.b + 4, stroke: "var(--axis)" }));
+    }
+
+    const lines = new Map();
+    for (const s of shown) {
+      const d = s.pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+      const path = sv("path", { d, fill: "none", stroke: s.c.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+      path.style.transition = "opacity 120ms";
+      lines.set(s.c.id, path);
+      svg.append(path);
+    }
+
+    const cross = sv("line", { y1: pad.t, y2: H - pad.b, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+    svg.append(cross);
+    const dots = sv("g", { visibility: "hidden" });
+    svg.append(dots);
+
+    const hit = sv("rect", { x: pad.l, y: 0, width: W - pad.l - pad.r, height: H, fill: "transparent", tabindex: 0 });
+    svg.append(hit);
+
+    let idx = null;
+    function show(i) {
+      idx = Math.max(0, Math.min(pts0.length - 1, i));
+      const t = pts0[idx].t, px = x(t);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      dots.replaceChildren(...shown.map(s => sv("circle", {
+        cx: px, cy: y(s.pts[idx].v), r: 4, fill: s.c.color, stroke: "var(--surface)", "stroke-width": 2 })));
+      dots.setAttribute("visibility", "visible");
+
+      const rows = shown.map(s => ({ c: s.c, v: s.pts[idx].v })).sort((a, b) => b.v - a.v);
+      tip.replaceChildren(
+        el("div", { className: "d", textContent: `${state.roll} days to ${dateFmtY.format(t)}` }),
+        ...rows.map(r => el("div", { className: "row" },
+          el("span", { className: "key", style: { background: r.c.color } }),
+          el("span", { textContent: r.c.title }),
+          el("b", { textContent: m.fmt(r.v) }))));
+      tip.style.display = "block";
+      const wrapW = W, tw = tip.offsetWidth;
+      const scale = svg.clientWidth / W;
+      let left = px * scale + 14;
+      if (left + tw > wrapW * scale) left = px * scale - tw - 14;
+      tip.style.left = `${Math.max(0, left)}px`;
+      tip.style.top = `${pad.t * scale}px`;
+    }
+    function hide() { idx = null; tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.setAttribute("visibility", "hidden"); }
+    hit.addEventListener("pointermove", e => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (W / r.width);
+      const t = t0 + ((px - pad.l) / (W - pad.l - pad.r)) * (t1 - t0);
+      show(Math.round((t - t0) / (t1 - t0) * (pts0.length - 1)));
+    });
+    hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("focus", () => show(pts0.length - 1));
+    hit.addEventListener("blur", hide);
+    hit.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { show((idx ?? pts0.length) - 1); e.preventDefault(); }
+      if (e.key === "ArrowRight") { show((idx ?? -1) + 1); e.preventDefault(); }
+    });
+
+    // Legend: click toggles a channel; hover highlights its line.
+    document.getElementById("legend").replaceChildren(...all.map(s => {
+      const on = !state.hidden.has(s.c.id);
+      const b = el("button", { type: "button", "aria-pressed": String(on),
+        onclick: () => { on ? state.hidden.add(s.c.id) : state.hidden.delete(s.c.id); renderTrend(); } },
+        el("span", { className: "key", style: { background: s.c.color } }), s.c.title);
+      b.addEventListener("pointerenter", () => { if (on) for (const [id, p] of lines) p.style.opacity = id === s.c.id ? 1 : 0.15; });
+      b.addEventListener("pointerleave", () => { for (const p of lines.values()) p.style.opacity = 1; });
+      return b;
+    }));
+
+    // Weekly table (every 7th point, ending today).
+    const weekIdx = [];
+    for (let i = pts0.length - 1; i >= 0; i -= state.roll) weekIdx.unshift(i);
+    const head = el("tr", {}, el("th", { textContent: `${state.roll} days to` }), ...all.map(s => el("th", { textContent: s.c.title })));
+    const body = weekIdx.map(i => el("tr", {}, el("td", { textContent: dateFmtY.format(pts0[i].t) }),
+      ...all.map(s => el("td", { textContent: m.fmt(s.pts[i].v) }))));
+    document.getElementById("table").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)));
+  }
+
+  function render() {
+    segmented(document.getElementById("window"), WINDOWS.map(d => [d, `${d} days`]), state.days, d => { state.days = d; render(); });
+    segmented(document.getElementById("metric"), Object.entries(METRICS).map(([k, v]) => [k, v.label]), state.metric, k => { state.metric = k; render(); });
+    segmented(document.getElementById("roll"), [[7, "7-day"], [28, "28-day"]], state.roll, n => { state.roll = n; render(); });
+    renderBoards();
+    renderTrend();
+  }
+
+  document.getElementById("updated").textContent = `Data updated ${new Date(DATA.generated).toLocaleString()}.`;
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderTrend, 100); });
+  render();
+})();
+</script>
+</body>
+</html>
