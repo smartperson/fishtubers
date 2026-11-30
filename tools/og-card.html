@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OG card</title>
+<!-- Rendered to docs/og.png at 1200x630 by publish.sh. Not part of the site. -->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body {
+  background: #0d0d0d; color: #f0efec;
+  font: 24px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 56px 64px; display: flex; flex-direction: column;
+}
+.kicker { color: #c3c2b7; font-size: 26px; }
+h1 { font-size: 52px; margin: 4px 0 36px; letter-spacing: -0.01em; }
+.row { display: flex; gap: 56px; flex: 1; }
+.lead { width: 380px; display: flex; flex-direction: column; justify-content: center; }
+.lead img { width: 150px; height: 150px; border-radius: 50%; margin-bottom: 20px; }
+.lead .label { color: #c3c2b7; font-size: 22px; }
+.lead .name { font-size: 46px; font-weight: 700; line-height: 1.15; margin: 4px 0 8px; }
+.lead .stat { color: #c3c2b7; font-size: 24px; }
+ol { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+li { display: grid; grid-template-columns: 48px 1fr 130px; gap: 16px; align-items: center; }
+li img { width: 48px; height: 48px; border-radius: 50%; }
+.nm { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 10px; border-radius: 0 5px 5px 0; margin-top: 6px; }
+.val { text-align: right; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="kicker">Total time live on YouTube · last 30 days</div>
+<h1>Hardest Working Fish Streamer</h1>
+<div class="row">
+  <div class="lead" id="lead"></div>
+  <ol id="list"></ol>
+</div>
+<script src="../docs/data.js"></script>
+<script>
+const D = window.STREAM_DATA, NOW = new Date(D.generated).getTime(), FROM = NOW - 30 * 86400000;
+const COLORS = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"];
+const hm = s => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
+const rows = D.channels.map((c, i) => {
+  const ss = c.streams.filter(s => new Date(s.start).getTime() >= FROM);
+  return { c, color: COLORS[i % 8], count: ss.length, total: ss.reduce((a, s) => a + s.seconds, 0) };
+}).sort((a, b) => b.total - a.total);
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
+const img = c => el("img", { src: "../docs/" + c.logo });
+const leader = rows[0];
+document.getElementById("lead").append(img(leader.c),
+  el("div", { className: "label", textContent: "Currently #1" }),
+  el("div", { className: "name", textContent: leader.c.title }),
+  el("div", { className: "stat", textContent: `${hm(leader.total)} across ${leader.count} streams` }));
+const max = Math.max(1, leader.total);
+document.getElementById("list").append(...rows.slice(1, 6).map(r => {
+  const bar = el("div", { className: "bar" });
+  bar.style.width = `${(r.total / max) * 100}%`; bar.style.background = r.color;
+  return el("li", {}, img(r.c), el("div", {}, el("div", { className: "nm", textContent: r.c.title }), bar),
+    el("div", { className: "val", textContent: hm(r.total) }));
+}));
+</script>
+</body>
+</html>

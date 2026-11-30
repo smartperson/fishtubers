@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 echo "=== $(date -Is) ==="
 python3 fetch.py --days 180 > /dev/null
+./tools/render-og.sh
 git add docs
 if git diff --cached --quiet; then
   echo "no changes"

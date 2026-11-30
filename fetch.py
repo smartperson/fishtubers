@@ -5,6 +5,7 @@ Usage: python3 fetch.py [--days 180]
 Writes raw data to data/streams.json, and docs/data.js + docs/logos/ for the web page.
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -130,6 +131,35 @@ def write_site(payload):
         })
     data = {"generated": payload["generated"], "days": payload["days"], "channels": channels}
     (site / "data.js").write_text("window.STREAM_DATA = " + json.dumps(data) + ";\n")
+    update_meta(site / "index.html", payload)
+
+
+def update_meta(index, payload, days=30):
+    """Rewrite the static link-preview description and bust the og:image cache."""
+    cutoff = datetime.fromisoformat(payload["generated"]) - timedelta(days=days)
+    rows = sorted(
+        ((sum(s["seconds"] for s in c["streams"] if parse_time(s["start"]) >= cutoff),
+          sum(1 for s in c["streams"] if parse_time(s["start"]) >= cutoff),
+          c["title"].strip()) for c in payload["channels"]),
+        reverse=True)
+    def hm(sec):
+        m = round(sec / 60)  # round like the web page does
+        return f"{m // 60}h {m % 60:02d}m"
+    if rows and rows[0][0] > 0:
+        desc = f"{rows[0][2]} leads the last {days} days with {hm(rows[0][0])} live across {rows[0][1]} streams."
+        if len(rows) > 1:
+            desc += f" {rows[1][2]} is 2nd with {hm(rows[1][0])}."
+    else:
+        desc = f"Nobody streamed in the last {days} days."
+    desc += f" Leaderboards and 6-month trends for {len(rows)} fishkeeping YouTubers."
+    desc = html.escape(desc, quote=True)
+    version = re.sub(r"\D", "", payload["generated"])[:12]
+
+    text = index.read_text()
+    text = re.sub(r'(<meta (?:name="description"|property="og:description") content=")[^"]*(")',
+                  lambda m: m.group(1) + desc + m.group(2), text)
+    text = re.sub(r'(og\.png\?v=)[^"]*', lambda m: m.group(1) + version, text)
+    index.write_text(text)
 
 
 def fmt(sec):

@@ -28,5 +28,6 @@ A run over 8 channels × 180 days uses roughly 50 of the 10,000 daily API units.
 ## Publishing
 
 The site is served by GitHub Pages from `docs/` on `main`. `publish.sh` refreshes
-the data, commits `docs/` if it changed, and pushes. A cron job on the local
+the data, re-renders the link-preview image (`docs/og.png`, from `tools/og-card.html`
+via headless Chrome), commits `docs/` if it changed, and pushes. A cron job on the local
 machine runs it daily at 6am and logs to `publish.log`.
